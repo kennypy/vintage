@@ -40,6 +40,15 @@ updates:
         update-types: ["version-update:semver-major"]
       - dependency-name: "next"
         update-types: ["version-update:semver-major"]
+      # Expo SDK 54 pin (CLAUDE.md §Pinned Versions). Expo packages jump
+      # to SDK-numbered majors (e.g. 57.x); those must move together in
+      # a deliberate SDK upgrade, never one package at a time.
+      - dependency-name: "expo"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "expo-*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "react-native"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
 
   - package-ecosystem: github-actions
     directory: "/"
