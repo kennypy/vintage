@@ -14,14 +14,14 @@ Host software:
 
 | Tool | Version | Notes |
 |---|---|---|
-| Node.js | 20.x LTS | Newer may work; 20 is what CI pins |
-| npm | 10.x | Bundled with Node 20 |
+| Node.js | 22.x LTS (>= 22.13) | What CI pins |
+| pnpm | 12.29.0 | `corepack enable`, or `npm install -g pnpm@12.29.0`. The repo is a pnpm workspace; npm cannot install it |
 | Docker + Docker Compose | latest | For Postgres, Redis, Meilisearch |
 | Expo Go (mobile) | latest from App Store / Play Store | Only needed to test on a physical phone |
 
 You do **not** need:
-- A global `prisma` install — the project uses `npx prisma`.
-- A global `expo` install — the project uses `npx expo`.
+- A global `prisma` install — the project uses `pnpm exec prisma`.
+- A global `expo` install — the project uses `pnpm exec expo`.
 - Postgres / Redis / Meilisearch installed natively — Docker handles all three.
 
 ## 2. Environment files
@@ -117,19 +117,19 @@ set — the compose file refuses to run Redis without one.
 ## 4. Install + migrate + seed
 
 ```bash
-# Install all workspaces from lockfile (NEVER `npm install` — CI uses
-# `npm ci` and needs the lockfile to stay stable)
-npm ci
+# Install all workspaces from lockfile (CI uses --frozen-lockfile;
+# never run `npm install` here)
+pnpm install --frozen-lockfile
 
 # Generate Prisma client — do this after ANY schema.prisma edit
-cd apps/api && npx prisma generate && cd ../..
+cd apps/api && pnpm exec prisma generate && cd ../..
 
 # Apply migrations to the local database
-cd apps/api && npx prisma migrate deploy && cd ../..
+cd apps/api && pnpm exec prisma migrate deploy && cd ../..
 
 # Seed dev-only data (categories, brands, a known admin user).
 # Refuses to run with NODE_ENV=production — that's intentional.
-cd apps/api && npx ts-node prisma/seed.ts && cd ../..
+cd apps/api && pnpm exec ts-node prisma/seed.ts && cd ../..
 ```
 
 ## 5. Run the three apps
@@ -138,13 +138,13 @@ Open three terminals.
 
 ```bash
 # Terminal 1 — API on :3001
-cd apps/api && npm run dev
+cd apps/api && pnpm run dev
 
 # Terminal 2 — Web on :3000
-cd apps/web && npm run dev
+cd apps/web && pnpm run dev
 
 # Terminal 3 — Mobile via Expo
-cd apps/mobile && npx expo start
+cd apps/mobile && pnpm exec expo start
 # Scan the QR code with Expo Go (iOS/Android).
 # Or press 'w' in the Expo CLI for the web preview.
 ```
@@ -279,7 +279,7 @@ listing in the smoke scenario (step 7-8 of §6).
 6. **Recovery from drift.** If the index doesn't match Postgres —
    e.g. Meilisearch was down when a sync fired — full rebuild:
    ```bash
-   cd apps/api && npm run search:reindex
+   cd apps/api && pnpm run search:reindex
    ```
    The script keyset-paginates every ACTIVE listing and batches
    writes to Meilisearch. Idempotent; safe to re-run.
@@ -337,9 +337,9 @@ Before every push, run:
 ./scripts/ci-parity.sh
 ```
 
-This nukes every cache, runs `npm ci`, regenerates Prisma, lints,
-type-checks, runs tests, builds both apps, and runs `npm audit
---audit-level=high`. Exit 0 = safe to push.
+This nukes every cache, runs `pnpm install --frozen-lockfile`, regenerates Prisma, lints,
+type-checks, runs tests, builds both apps, and runs the audit gate
+(`pnpm audit --prod`, high/critical blocks). Exit 0 = safe to push.
 
 If you only changed a few files and want a faster loop:
 
@@ -355,12 +355,12 @@ a fast mode.
 
 | Symptom | Usual cause | Fix |
 |---|---|---|
-| `Cannot find module '@prisma/client'` | Prisma not generated | `cd apps/api && npx prisma generate` |
-| `Cannot find module '@vintage/shared'` | shared package not built | `npx turbo build --filter=@vintage/shared` |
+| `Cannot find module '@prisma/client'` | Prisma not generated | `pnpm --filter @vintage/api exec prisma generate` |
+| `Cannot find module '@vintage/shared'` | shared package not built | `pnpm turbo build --filter=@vintage/shared` |
 | Expo Go: "Something went wrong" | API URL points at localhost | Set `EXPO_PUBLIC_API_URL` to your LAN IP |
 | Web "Connection refused" on API calls | API not running on :3001 | Start the API terminal |
 | `ECONNREFUSED 127.0.0.1:5434` | Docker Postgres not started | `docker compose up -d` |
-| Prisma migrate says "drift detected" | Schema edited without migrating | `npx prisma migrate dev --name describe_change` |
+| Prisma migrate says "drift detected" | Schema edited without migrating | `pnpm exec prisma migrate dev --name describe_change` (in `apps/api`) |
 | ESLint "Definition for rule not found" | Suppressed a rule the config doesn't register | Remove the suppression or register the plugin |
 | CI green locally, red on CI | Cached turbo result / stale Prisma / fast-mode parity | Full `./scripts/ci-parity.sh` (no `--fast`) |
 

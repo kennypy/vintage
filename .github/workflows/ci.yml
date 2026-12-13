@@ -28,13 +28,17 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      # pnpm version comes from package.json `packageManager`.
+      - uses: pnpm/action-setup@v6
+
       - uses: actions/setup-node@v7
         with:
           node-version: 22
-          cache: 'npm'
+          cache: 'pnpm'
 
+      # --frozen-lockfile is pnpm's `npm ci`: fail instead of touching the lockfile.
       - name: Install dependencies
-        run: npm ci
+        run: pnpm install --frozen-lockfile
 
       # Every turbo command below carries `--force` to defeat the local
       # turbo cache. CLAUDE.md mandates byte-for-byte parity with
@@ -45,20 +49,20 @@ jobs:
 
       # Step 1: Build shared packages
       - name: Build shared packages
-        run: npx turbo build --filter=@vintage/shared --force
+        run: pnpm turbo build --filter=@vintage/shared --force
 
       # Step 2: Generate Prisma client
       - name: Generate Prisma client
         working-directory: apps/api
-        run: npx prisma generate
+        run: pnpm exec prisma generate
 
       # Step 3: Lint all packages
       - name: Lint
-        run: npx turbo lint --force
+        run: pnpm turbo lint --force
 
       # Step 4: Type-check API
       - name: Type-check API
-        run: npx tsc -p apps/api/tsconfig.json --noEmit
+        run: pnpm exec tsc -p apps/api/tsconfig.json --noEmit
 
       # Step 5: Run all tests
       - name: Run tests
@@ -66,15 +70,15 @@ jobs:
           DATABASE_URL: postgresql://vintage:vintage@localhost:5432/vintage_test
           JWT_SECRET: test-secret-do-not-use-in-production
           NODE_ENV: test
-        run: npx turbo test --force
+        run: pnpm turbo test --force
 
       # Step 6: Build API
       - name: Build API
-        run: npx turbo build --filter=@vintage/api --force
+        run: pnpm turbo build --filter=@vintage/api --force
 
       # Step 7: Build Web
       - name: Build Web
-        run: npx turbo build --filter=@vintage/web --force
+        run: pnpm turbo build --filter=@vintage/web --force
 
       # Step 8: Security audit — runs in the same job, after build, so the
       # local pre-push gate (scripts/ci-parity.sh / .mjs Step 9) and CI
@@ -87,7 +91,7 @@ jobs:
       # achievable; if a new transitive CVE breaks this, check
       # DEPENDENCY_UPGRADE_PLAN.md before loosening the gate.
       - name: Security audit (reachability gate)
-        run: npm run audit:gate
+        run: pnpm run audit:gate
 
   # Web E2E smoke tests (Playwright). Runs in parallel with `ci`.
   # Mirrors the optional E2E=1 step in scripts/ci-parity.sh — locally
@@ -99,18 +103,22 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      # pnpm version comes from package.json `packageManager`.
+      - uses: pnpm/action-setup@v6
+
       - uses: actions/setup-node@v7
         with:
           node-version: 22
-          cache: 'npm'
+          cache: 'pnpm'
 
+      # --frozen-lockfile is pnpm's `npm ci`: fail instead of touching the lockfile.
       - name: Install dependencies
-        run: npm ci
+        run: pnpm install --frozen-lockfile
 
       # Shared has to be built before the dev server boots — apps/web
       # imports from @vintage/shared at runtime.
       - name: Build shared packages
-        run: npx turbo build --filter=@vintage/shared --force
+        run: pnpm turbo build --filter=@vintage/shared --force
 
       # Cache the Chromium binary so subsequent CI runs don't re-download
       # ~150MB. Cache key tracks the @playwright/test version so a bump
@@ -130,7 +138,7 @@ jobs:
       - name: Install Playwright + Chromium
         if: steps.playwright-cache.outputs.cache-hit != 'true'
         working-directory: apps/web
-        run: npx playwright install --with-deps chromium
+        run: pnpm exec playwright install --with-deps chromium
 
       # When the cache hits we still need the system libs (apt packages)
       # the browser depends on — they're installed on the runner, not in
@@ -138,13 +146,13 @@ jobs:
       - name: Install Playwright system deps
         if: steps.playwright-cache.outputs.cache-hit == 'true'
         working-directory: apps/web
-        run: npx playwright install-deps chromium
+        run: pnpm exec playwright install-deps chromium
 
       - name: Run E2E smoke tests
         working-directory: apps/web
         env:
           CI: 'true'
-        run: npm run test:e2e
+        run: pnpm run test:e2e
 
       - name: Upload Playwright report on failure
         if: failure()

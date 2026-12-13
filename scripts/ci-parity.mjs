@@ -83,8 +83,8 @@ function runStep(name, cmd, extraEnv = {}) {
   return new Promise((resolveStep) => {
     const chunks = [];
     // shell: true lets us accept the same piped strings the .sh runner uses
-    // (`cd apps/api && npx prisma generate`) without hand-splitting args,
-    // and on Windows it ensures `npx` resolves to `npx.cmd`. We deliberately
+    // (`pnpm --filter @vintage/api exec prisma generate`) without hand-splitting args,
+    // and on Windows it ensures `pnpm` resolves to `pnpm.cmd`. We deliberately
     // do NOT set pipefail here (Windows cmd doesn't have it) — individual
     // steps must not pipe through tee/tail; that rule is enforced by
     // reviewing the step list, not by the runner.
@@ -193,7 +193,7 @@ async function main() {
       'apps/*/coverage',
       'packages/*/coverage',
     ]);
-    await runStep('Install dependencies (npm ci)', 'npm ci');
+    await runStep('Install dependencies (pnpm, frozen lockfile)', 'pnpm install --frozen-lockfile');
   } else {
     process.stdout.write(`${c.yellow}--fast: clearing derived caches (node_modules kept)...${c.nc}\n`);
     nuke([
@@ -209,29 +209,29 @@ async function main() {
   process.stdout.write('\n');
 
   // ── CI job steps (MUST mirror .github/workflows/ci.yml) ────────────────
-  await runStep('Build shared packages', 'npx turbo build --filter=@vintage/shared --force');
-  await runStep('Generate Prisma client', 'cd apps/api && npx prisma generate');
-  await runStep('Lint (all packages)', 'npx turbo lint --force');
-  await runStep('Type-check API', 'npx tsc -p apps/api/tsconfig.json --noEmit');
-  await runStep('Run tests (CI env vars)', 'npx turbo test --force', {
+  await runStep('Build shared packages', 'pnpm turbo build --filter=@vintage/shared --force');
+  await runStep('Generate Prisma client', 'pnpm --filter @vintage/api exec prisma generate');
+  await runStep('Lint (all packages)', 'pnpm turbo lint --force');
+  await runStep('Type-check API', 'pnpm exec tsc -p apps/api/tsconfig.json --noEmit');
+  await runStep('Run tests (CI env vars)', 'pnpm turbo test --force', {
     DATABASE_URL: 'postgresql://vintage:vintage@localhost:5432/vintage_test',
     JWT_SECRET: 'test-secret-do-not-use-in-production',
     NODE_ENV: 'test',
   });
-  await runStep('Build API', 'npx turbo build --filter=@vintage/api --force');
-  await runStep('Build Web', 'npx turbo build --filter=@vintage/web --force');
+  await runStep('Build API', 'pnpm turbo build --filter=@vintage/api --force');
+  await runStep('Build Web', 'pnpm turbo build --filter=@vintage/web --force');
 
   // ── security-audit job ───────────────────────────────────────────────
-  await runStep('Security audit (reachability gate, CI launch gate)', 'npm run audit:gate');
+  await runStep('Security audit (reachability gate, CI launch gate)', 'pnpm run audit:gate');
 
   // ── optional: Web E2E smoke tests (Playwright) ───────────────────────
   // Skipped by default because it needs the Chromium binary
-  // (`npx playwright install chromium`) which is too heavy for every
+  // (`pnpm --filter @vintage/web exec playwright install chromium`) which is too heavy for every
   // contributor's first checkout. Opt in with E2E=1.
   if (process.env.E2E === '1') {
-    await runStep('Web E2E smoke tests (Playwright)', 'npm -w @vintage/web run test:e2e');
+    await runStep('Web E2E smoke tests (Playwright)', 'pnpm --filter @vintage/web run test:e2e');
   } else {
-    process.stdout.write('[skip] Web E2E smoke tests — set E2E=1 after `npx playwright install chromium` to run.\n');
+    process.stdout.write('[skip] Web E2E smoke tests — set E2E=1 after `pnpm --filter @vintage/web exec playwright install chromium` to run.\n');
   }
 
   // ── Summary ──────────────────────────────────────────────────────────

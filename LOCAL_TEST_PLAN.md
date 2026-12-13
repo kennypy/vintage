@@ -13,15 +13,15 @@ automatizados em `./scripts/ci-parity.sh` — complementa.
 ```bash
 # Subir tudo local
 docker compose up -d                     # Postgres + Redis + Meilisearch
-npm ci                                   # Instala deps (match lockfile)
-(cd apps/api && npx prisma migrate dev)  # Schema + migrations
-(cd apps/api && npx ts-node prisma/seed.ts)  # Categorias + marcas
-npm run dev                              # API + Web + Mobile (em três terminais se preferir)
+pnpm install --frozen-lockfile           # Instala deps (match lockfile)
+(cd apps/api && pnpm exec prisma migrate dev)  # Schema + migrations
+(cd apps/api && pnpm exec ts-node prisma/seed.ts)  # Categorias + marcas
+pnpm run dev                             # API + Web + Mobile (em três terminais se preferir)
 ```
 
 - API: http://localhost:3001
 - Web: http://localhost:3000
-- Mobile: rode `npm run dev --workspace=@vintage/mobile` e escaneie o QR com Expo Go
+- Mobile: rode `pnpm --filter @vintage/mobile dev` e escaneie o QR com Expo Go
 
 **⚠ Variáveis de ambiente em dev.** Deixe `TWILIO_*` e `MERCADOPAGO_*` em
 branco; o app loga OTPs/webhooks no console em vez de chamar os serviços

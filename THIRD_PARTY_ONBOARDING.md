@@ -558,7 +558,7 @@ via Log Shipping.
 - [ ] CNPJ ativo e integrado ao Focus NFe.
 - [ ] Política de privacidade aprovada pelo jurídico.
 - [ ] 3 usuários beta completaram uma compra real.
-- [ ] `npm audit --production` sem HIGH/CRITICAL.
+- [ ] `pnpm run audit:gate` sem HIGH/CRITICAL.
 - [ ] Serpro Datavalid: contrato, credenciais, smoke em staging.
 - [ ] Caf: contrato, webhook secret, `/webhooks/caf` alcançável,
       smoke end-to-end.

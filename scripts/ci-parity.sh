@@ -16,8 +16,9 @@
 #   1. Turbo cache hiding fresh failures
 #        → Every turbo command runs with `--force`. The .turbo dirs and
 #          Next.js .next cache are deleted before each run.
-#   2. `npm install` (permissive) vs `npm ci` (strict lockfile)
-#        → Always `npm ci`. node_modules is deleted first.
+#   2. Permissive install vs strict lockfile install
+#        → Always `pnpm install --frozen-lockfile` (the pnpm equivalent of
+#          `npm ci`). node_modules is deleted first.
 #   3. Pipe-masked exit codes (`turbo X | tail -N; echo $?` returned tail's exit)
 #        → `set -o pipefail` is set for every step. The real exit is what
 #          run_step checks; tail is only used for log previews AFTER.
@@ -142,13 +143,13 @@ echo ""
 # ── Cache & dependency reset ──────────────────────────────────────────
 if [[ $FAST -eq 0 ]]; then
   echo -e "${YELLOW}Nuking every cache + reinstalling from lockfile...${NC}"
-  # Match CI: fresh clone, npm ci.
+  # Match CI: fresh clone, frozen-lockfile install.
   rm -rf node_modules apps/*/node_modules packages/*/node_modules \
          .turbo apps/*/.turbo packages/*/.turbo \
          apps/web/.next apps/*/dist packages/*/dist \
          node_modules/.cache \
          apps/*/coverage packages/*/coverage
-  run_step "Install dependencies (npm ci)" "npm ci"
+  run_step "Install dependencies (pnpm, frozen lockfile)" "pnpm install --frozen-lockfile"
 else
   # --fast still clears every derived cache so turbo/next can't replay a
   # stale result. Only node_modules survives.
@@ -161,43 +162,43 @@ echo ""
 
 # ── CI job steps (order MUST mirror .github/workflows/ci.yml) ─────────
 run_step "Build shared packages" \
-  "npx turbo build --filter=@vintage/shared --force"
+  "pnpm turbo build --filter=@vintage/shared --force"
 
 run_step "Generate Prisma client" \
-  "cd apps/api && npx prisma generate"
+  "pnpm --filter @vintage/api exec prisma generate"
 
 run_step "Lint (all packages)" \
-  "npx turbo lint --force"
+  "pnpm turbo lint --force"
 
 run_step "Type-check API" \
-  "npx tsc -p apps/api/tsconfig.json --noEmit"
+  "pnpm exec tsc -p apps/api/tsconfig.json --noEmit"
 
 run_step "Run tests (CI env vars)" \
   "DATABASE_URL=postgresql://vintage:vintage@localhost:5432/vintage_test \
    JWT_SECRET=test-secret-do-not-use-in-production \
    NODE_ENV=test \
-   npx turbo test --force"
+   pnpm turbo test --force"
 
 run_step "Build API" \
-  "npx turbo build --filter=@vintage/api --force"
+  "pnpm turbo build --filter=@vintage/api --force"
 
 run_step "Build Web" \
-  "npx turbo build --filter=@vintage/web --force"
+  "pnpm turbo build --filter=@vintage/web --force"
 
 # ── security-audit job ────────────────────────────────────────────────
 run_step "Security audit (reachability gate, CI launch gate)" \
-  "npm run audit:gate"
+  "pnpm run audit:gate"
 
 # ── optional: Web E2E smoke tests (Playwright) ─────────────────────────
 # Skipped by default because it needs the Chromium binary
-# (`npx playwright install chromium`) which is too heavy for every
+# (`pnpm --filter @vintage/web exec playwright install chromium`) which is too heavy for every
 # contributor's first checkout. Opt in with E2E=1 (CI sets this after
 # installing the browser).
 if [[ "${E2E:-0}" == "1" ]]; then
   run_step "Web E2E smoke tests (Playwright)" \
-    "npm -w @vintage/web run test:e2e"
+    "pnpm --filter @vintage/web run test:e2e"
 else
-  echo "[skip] Web E2E smoke tests — set E2E=1 after \`npx playwright install chromium\` to run."
+  echo "[skip] Web E2E smoke tests — set E2E=1 after \`pnpm --filter @vintage/web exec playwright install chromium\` to run."
 fi
 
 # ── Summary ───────────────────────────────────────────────────────────

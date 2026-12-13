@@ -25,9 +25,9 @@ export default defineConfig({
     { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
   ],
   // Auto-spawn the dev server if nothing is already listening on :3000.
-  // `reuseExistingServer` keeps local `npm run dev` sessions working.
+  // `reuseExistingServer` keeps local `pnpm dev` sessions working.
   webServer: {
-    command: 'npm run dev -- --port 3000',
+    command: 'pnpm run dev --port 3000',
     url: 'http://localhost:3000',
     timeout: 120_000,
     reuseExistingServer: !process.env.CI,

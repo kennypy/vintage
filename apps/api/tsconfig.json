@@ -20,7 +20,7 @@
     "strict": true,
     "paths": {
       "@/*": ["src/*"],
-      "sharp": ["../../node_modules/sharp/dist/index.d.cts"]
+      "sharp": ["./node_modules/sharp/dist/index.d.cts"]
     }
   },
   "include": ["src/**/*", "prisma/**/*", "scripts/**/*"],

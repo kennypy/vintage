@@ -1,0 +1,19 @@
+# Keep the build context to source only. Without this file `COPY . .`
+# shipped host node_modules (wrong libc for alpine), .git history and any
+# local .env files into the build stages.
+**/node_modules
+**/dist
+**/.next
+**/.turbo
+**/.expo
+**/coverage
+**/*.tsbuildinfo
+.git
+.github
+.ci-parity-logs
+**/.env
+**/.env.*
+!**/.env.example
+apps/mobile
+apps/web
+docs

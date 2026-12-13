@@ -16,7 +16,8 @@ Vintage.br é uma plataforma peer-to-peer onde pessoas compram e vendem roupas, 
 | API | NestJS + Prisma + PostgreSQL | Backend com 30+ módulos |
 | Shared | TypeScript package | Tipos, constantes, validação CPF/CEP |
 | Infra | Docker Compose | Postgres 16, Redis 7, Meilisearch |
-| CI | GitHub Actions | Lint, type-check, test, build |
+| Monorepo | pnpm workspaces + Turborepo | `pnpm-workspace.yaml` concentra overrides de segurança e a allowlist de install scripts |
+| CI | GitHub Actions | Lint, type-check, test, build, audit gate |
 
 ## Estrutura do Monorepo
 
@@ -33,6 +34,7 @@ vintage/
 │       └── src/          # 25+ módulos + 310 testes unitários
 ├── packages/
 │   └── shared/           # Types, constants, CPF/CEP validation
+├── pnpm-workspace.yaml   # Workspaces, overrides de segurança, allowlist de builds
 ├── docker-compose.yml    # Postgres, Redis, Meilisearch
 ├── CLAUDE.md             # Project guidelines + security standards
 └── PLAN.md               # Full project plan + company setup guide
@@ -88,31 +90,32 @@ Integrity & compliance: ProcessedWebhook (dedup), ListingImageFlag (SafeSearch m
 ## Como rodar
 
 ### Pré-requisitos
-- Node.js >= 20
+- Node.js >= 22.13
+- pnpm 12 (`corepack enable` ou `npm install -g pnpm@12.29.0`) — o monorepo é um workspace pnpm; `npm install` não funciona aqui
 - Docker + Docker Compose
 - **Windows**: Git for Windows (vem com git-bash) **OU** WSL2. O repo já
   normaliza line endings para LF via `.gitattributes`, então basta clonar
-  com qualquer Git recente. Os comandos `npm run ...` abaixo rodam em
+  com qualquer Git recente. Os comandos `pnpm run ...` abaixo rodam em
   PowerShell, cmd.exe, git-bash e WSL sem alteração.
 
 ### Setup
 
-Apenas dois comandos. O primeiro faz tudo (env files, docker, npm ci,
+Apenas dois comandos. O primeiro faz tudo (env files, docker, pnpm install,
 build do shared, prisma generate, migrate, seed) e é seguro re-rodar.
 
 ```bash
-npm run setup        # configura tudo — leva ~3-5 min na primeira vez
-npm run dev          # sobe API + web + mobile em paralelo
+pnpm run setup       # configura tudo — leva ~3-5 min na primeira vez
+pnpm run dev         # sobe API + web + mobile em paralelo
 ```
 
 Flags úteis:
 
 ```bash
-npm run setup -- --reset    # apaga o banco e re-popula do zero
-npm run setup -- --fresh    # apaga node_modules e reinstala antes de tudo
+pnpm run setup -- --reset   # apaga o banco e re-popula do zero
+pnpm run setup -- --fresh   # apaga node_modules e reinstala antes de tudo
 ```
 
-O `npm run setup`:
+O `pnpm run setup`:
 - Cria `apps/api/.env`, `apps/web/.env.local`, `apps/mobile/.env` a partir
   dos `.env.example` (preserva valores existentes)
 - Gera secrets de dev válidos (CPF keys de 64-hex, JWT_SECRET, CSRF_SECRET,
@@ -120,7 +123,7 @@ O `npm run setup`:
 - Detecta seu IP de LAN e configura `EXPO_PUBLIC_API_URL` no mobile
   automaticamente (necessário pra testar em celular físico via Expo Go)
 - Sobe Docker (postgres, redis, meilisearch) e espera ficarem `healthy`
-- Roda `npm ci`, `turbo build @vintage/shared`, `prisma generate`,
+- Roda `pnpm install --frozen-lockfile`, `turbo build @vintage/shared`, `prisma generate`,
   `prisma migrate deploy`, e seeda o banco (idempotente — pula se já
   estiver populado)
 
@@ -169,21 +172,21 @@ Detalhes em `CLAUDE.md` §Security Standards e `docs/privacy/ripd.md`.
 ## Scripts
 
 ```bash
-npm run dev          # Rodar todos os apps em desenvolvimento
-npm run build        # Build de produção
-npm run lint         # Lint em todos os pacotes
-npm run test         # Rodar testes
-npm run format       # Formatar código com Prettier
+pnpm run dev         # Rodar todos os apps em desenvolvimento
+pnpm run build       # Build de produção
+pnpm run lint        # Lint em todos os pacotes
+pnpm run test        # Rodar testes
+pnpm run format      # Formatar código com Prettier
 
 ./scripts/ci-parity.sh          # OBRIGATÓRIO antes de cada push (Linux/macOS) —
                                  # reproduz .github/workflows/ci.yml com caches
                                  # limpos + pipefail em todos os passos. Ver CLAUDE.md.
 ./scripts/ci-parity.sh --fast   # iteração local (mantém node_modules)
 
-npm run ci:parity               # Windows / portátil — runner Node equivalente
+pnpm run ci:parity              # Windows / portátil — runner Node equivalente
                                  # (scripts/ci-parity.mjs). Mesmos passos,
                                  # mesma ordem, sem dependência de bash.
-npm run ci:parity:fast          # idem, --fast (mantém node_modules)
+pnpm run ci:parity:fast         # idem, --fast (mantém node_modules)
 
 # Manutenção pontual (one-off)
 node scripts/reconcile-follow-counts.mjs           # dry run — só relata divergências

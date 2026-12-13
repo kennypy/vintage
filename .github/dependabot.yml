@@ -17,6 +17,8 @@ version: 2
 # the bot won't open weekly PRs for dev-dep housekeeping either.
 
 updates:
+  # `npm` is Dependabot's ecosystem name for the JS registry; it reads and
+  # updates pnpm-lock.yaml (the repo is a pnpm workspace).
   - package-ecosystem: npm
     directory: "/"
     schedule:

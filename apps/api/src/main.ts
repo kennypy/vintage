@@ -23,13 +23,10 @@ import { assertSafeInternalEndpointAtStartup } from './common/services/url-valid
 const logger = new Logger('Bootstrap');
 
 function runMigrations() {
-  // spawnSync with `shell: true` so Windows can resolve `npx` → `npx.cmd`
-  // via PATHEXT (Node won't find a bare `npx` on Win32 otherwise). The
-  // schemaPath is wrapped in double quotes because `path.join` emits
-  // backslash separators on Windows and the install path may contain
-  // spaces (e.g. `C:\Users\John Doe\...`). cmd.exe treats backslash as a
-  // literal inside double quotes, and posix shells never see a backslash
-  // path here, so the same quoted form is safe on every platform.
+  // Run the Prisma CLI's own entry file with this Node binary and an
+  // argument array: no shell, no `npx`/`pnpm` lookup, and no quoting of the
+  // schema path (CLAUDE.md §Subprocess Safety). This works the same on
+  // Windows, where a bare `npx` would otherwise need a shell for PATHEXT.
   // `__dirname` is `apps/api/dist/src` after `nest build`. The Prisma
   // schema is NOT copied into dist, it lives at `apps/api/prisma/`.
   // Going up one level only reaches `apps/api/dist/`, which has no
@@ -44,9 +41,19 @@ function runMigrations() {
     path.join(__dirname, '..', 'prisma', 'schema.prisma'),
   ];
   const schemaPath = candidates.find((p) => fs.existsSync(p)) ?? candidates[0];
+  let prismaCli: string;
+  try {
+    const pkgPath = require.resolve('prisma/package.json');
+    const bin = (require(pkgPath) as { bin: { prisma: string } }).bin.prisma;
+    prismaCli = path.join(path.dirname(pkgPath), bin);
+  } catch (err) {
+    logger.error(`prisma CLI not installed, skipping migrations: ${String(err).slice(0, 200)}`);
+    return;
+  }
   const result = spawnSync(
-    `npx prisma migrate deploy --schema="${schemaPath}"`,
-    { stdio: 'inherit', timeout: 60_000, shell: true },
+    process.execPath,
+    [prismaCli, 'migrate', 'deploy', `--schema=${schemaPath}`],
+    { stdio: 'inherit', timeout: 60_000 },
   );
   if (result.error) {
     logger.error(

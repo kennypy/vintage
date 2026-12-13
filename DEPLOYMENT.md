@@ -22,7 +22,7 @@ A ordem recomendada é: **DB → Redis → Storage → Email → API → Web →
 ## 0. Pré-requisitos
 
 - Conta no GitHub com permissão de push em `kennypy/vintage`.
-- Node.js 20+ e npm 10+ localmente.
+- Node.js 22.13+ e pnpm 12 localmente (`corepack enable`).
 - `npx eas-cli@latest` autenticado (`npx eas login`) para builds mobile.
 - `npx vercel login`, `flyctl auth login`, `supabase login`.
 
@@ -44,7 +44,7 @@ Antes de qualquer deploy, execute localmente o checklist pré-push em
 4. Rode as migrações:
    ```bash
    cd apps/api
-   DATABASE_URL=... DIRECT_URL=... npx prisma migrate deploy
+   DATABASE_URL=... DIRECT_URL=... pnpm --filter @vintage/api exec prisma migrate deploy
    ```
 5. **IMPORTANTE:** Habilite *Row Level Security* nas tabelas expostas pela API
    pública Supabase apenas se você quiser consumir o Supabase como BaaS;
@@ -92,7 +92,7 @@ simultâneas).
 4. Inicialize os índices:
    ```bash
    cd apps/api
-   npm run meilisearch:seed
+   pnpm run meilisearch:seed
    ```
 5. Habilite **Search Analytics** (cloud) ou monitore via `/metrics` do
    Meilisearch self-hosted.
@@ -342,6 +342,9 @@ simultâneas).
    [deploy]
      release_command = "npx prisma migrate deploy"
    ```
+   A imagem é gerada com `pnpm deploy --prod`. O CLI do Prisma é dependência
+   de **produção** de `@vintage/api` justamente para este comando: o `npx`
+   resolve `node_modules/.bin/prisma` dentro de `/app`, sem baixar nada.
 
 ### Domínio custom
 
@@ -355,8 +358,8 @@ simultâneas).
 
 1. Importe o repositório em https://vercel.com/new.
 2. **Root directory**: `apps/web`.
-3. **Build command**: `cd ../.. && npx turbo build --filter=@vintage/web`.
-4. **Install command**: `cd ../.. && npm install`.
+3. **Build command**: `cd ../.. && pnpm turbo build --filter=@vintage/web`.
+4. **Install command**: `cd ../.. && pnpm install --frozen-lockfile` (a Vercel detecta pnpm pelo `packageManager` / `pnpm-lock.yaml`; se o projeto já existe com `npm install` configurado no painel, **atualize no painel** — o repositório não tem mais `package-lock.json`).
 5. **Output directory**: `apps/web/.next`.
 6. Variáveis de ambiente (produção + preview):
    - `NEXT_PUBLIC_API_URL` — `https://api.vintage.br/api/v1`
@@ -499,7 +502,7 @@ message before.
 - [ ] Presigned URLs com `PRESIGNED_URL_EXPIRY <= 900s`.
 - [ ] Rate limit no gateway (Cloudflare WAF) para `/auth/*` — 20 req/min/IP.
 - [ ] Fail2ban via rate limit do NestJS + Redis (já implementado).
-- [ ] `npm audit --production` sem vulnerabilidades *high* ou *critical*.
+- [ ] `pnpm run audit:gate` (`pnpm audit --prod`) sem vulnerabilidades *high* ou *critical*.
 - [ ] Varredura de secrets com `gitleaks` passou.
 
 Se algum item não estiver marcado, **não publique**.
