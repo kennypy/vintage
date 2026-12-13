@@ -83,7 +83,7 @@ test.describe('public marketing pages stay public', () => {
 // ----- Auth'd critical paths -----
 //
 // These tests need a logged-in fixture session. To run locally:
-//   E2E_AUTH=1 E2E_TEST_USER=test@vintage.br E2E_TEST_PASS='...' npm run test:e2e
+//   E2E_AUTH=1 E2E_TEST_USER=test@vintage.br E2E_TEST_PASS='...' pnpm run test:e2e
 // In CI they are skipped until the fixture-user provisioning step is wired
 // into the workflow (tracked as a follow-up to PENTEST_FOLLOWUPS.md).
 

@@ -67,7 +67,7 @@ Out of scope:
 - Missing best-practice headers on endpoints that don't serve
   user content (e.g. `/health`). Report and we'll triage, but
   these are low priority.
-- Vulnerabilities in dependencies that `npm audit --audit-level=high`
+- Vulnerabilities in dependencies that `pnpm audit --prod --audit-level=high`
   doesn't already flag — we track those through Dependabot + the
   regular upgrade cadence; please report anyway if you know of a
   specific exploit path that applies to us.

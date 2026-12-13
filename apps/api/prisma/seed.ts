@@ -14,7 +14,7 @@ loadEnv({ path: path.join(__dirname, '../.env') });
 // runs outside the Nest injector). Uses the SAME env vars the service
 // uses, so seeded rows are decryptable by the running API. If the keys
 // are unset in this env, we fall back to a deterministic dev key so
-// `npm run seed` works out-of-the-box; production never runs the seed.
+// `pnpm run seed` works out-of-the-box; production never runs the seed.
 // ---------------------------------------------------------------------------
 const DEV_FALLBACK_ENC_KEY = 'dev-only-cpf-encryption-key-do-not-use-for-prod-data-0123456789ab';
 const DEV_FALLBACK_LOOKUP_KEY = 'dev-only-cpf-lookup-key-do-not-use-for-prod-data-abcdef0123456789';
@@ -81,7 +81,7 @@ async function main() {
     console.error(
       '❌ prisma/seed.ts refuses to run with NODE_ENV=production.\n' +
       '   To promote a production user to admin use:\n' +
-      '     npm run admin:promote -- <email>\n' +
+      '     pnpm run admin:promote <email>\n' +
       '   (see apps/api/scripts/promote-admin.ts).',
     );
     process.exit(1);

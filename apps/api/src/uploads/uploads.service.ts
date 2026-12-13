@@ -21,7 +21,7 @@ import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 // failed to typecheck (TS2349) even though the CommonJS module we actually
 // require IS the callable function. Switching to moduleResolution node16
 // would force module:Node16 across the whole Nest build, so instead
-// apps/api/tsconfig.json maps "sharp" straight at the require-side
+// apps/api/tsconfig.json maps "sharp" (the workspace-local pnpm link) straight at the require-side
 // declaration. Keep `import * as` here: under esModuleInterop=false that
 // emits a plain require(), which is exactly what the .d.cts describes.
 import * as sharp from 'sharp';

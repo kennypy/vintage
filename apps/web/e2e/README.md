@@ -14,25 +14,25 @@ require fixture users + API mocks and are a follow-up.
 
 ```bash
 # One-time: download the Chromium binary used by Playwright
-npx playwright install chromium
+pnpm --filter @vintage/web exec playwright install chromium
 
 # Run the full smoke suite headless
-npm -w @vintage/web run test:e2e
+pnpm --filter @vintage/web run test:e2e
 
 # Interactive UI mode (re-runs on change, trace viewer)
-npm -w @vintage/web run test:e2e:ui
+pnpm --filter @vintage/web run test:e2e:ui
 ```
 
-The config sets `webServer: npm run dev`, so Playwright will boot the
-dev server automatically. If you already have `npm run dev` running it
+The config sets `webServer: pnpm run dev`, so Playwright will boot the
+dev server automatically. If you already have `pnpm run dev` running it
 reuses it (`reuseExistingServer` is on outside CI).
 
 ## Running in CI
 
 ```bash
 # In CI, install deps and the browser with system libs.
-npx playwright install --with-deps chromium
-npm -w @vintage/web run test:e2e
+pnpm --filter @vintage/web exec playwright install --with-deps chromium
+pnpm --filter @vintage/web run test:e2e
 ```
 
 The `ci-parity.sh` script runs `test:e2e` when Chromium is present and

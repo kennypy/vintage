@@ -34,7 +34,7 @@ Maestro runs against a real install of the app, not a Metro bundle. Build + inst
 
 ```bash
 # From repo root
-npm run android    # or: npm run ios
+pnpm run android   # or: pnpm run ios
 ```
 
 ## Running flows

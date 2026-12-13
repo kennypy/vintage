@@ -155,7 +155,7 @@ your Fly secrets store (not just in `.env.local`):
 
 ### 2.3 Security audit 🔴
 - [ ] `./scripts/ci-parity.sh` green on main locally — exit 0 with
-      `npm audit --audit-level=high`.
+      `pnpm run audit:gate`.
 - [ ] Manual review of every secret in Fly — no `CHANGE_ME_IN_PRODUCTION`,
       no placeholder values, no dev-tier keys.
 - [ ] HTTPS-only enforced (HSTS preload filed if possible).
@@ -208,7 +208,7 @@ Following [STORE_SUBMISSION.md](./STORE_SUBMISSION.md):
       the chosen operator signs up through the normal flow, then ops
       runs from the API server (or locally with prod `DATABASE_URL`):
       ```bash
-      npm run admin:promote -- ops@vintage.br --workspace @vintage/api
+      pnpm --filter @vintage/api run admin:promote ops@vintage.br
       ```
       (The `prisma/seed.ts` script refuses to run with
       `NODE_ENV=production` — it creates a known-password admin for
@@ -305,7 +305,7 @@ Run in order. Do not skip ahead.
       allows (per `notafiscal.service.ts` comment).
 
 ### 6.3 Dependency hygiene
-- [ ] Run `npm audit --audit-level=moderate`. Triage the 3 moderate
+- [ ] Run `pnpm audit --prod --audit-level=moderate`. Triage the 3 moderate
       findings tracked in
       [DEPENDENCY_UPGRADE_PLAN.md](./DEPENDENCY_UPGRADE_PLAN.md).
 - [ ] One PR per upgrade. Every PR runs `./scripts/ci-parity.sh`
@@ -324,7 +324,7 @@ Run in order. Do not skip ahead.
 ### Weekly
 - [ ] Redis / Postgres disk usage trend.
 - [ ] Support queue aging report.
-- [ ] `npm audit` — flag any new `high`.
+- [ ] `pnpm run audit:gate` — flag any new `high`.
 - [ ] Cloudflare WAF events review.
 
 ### Monthly

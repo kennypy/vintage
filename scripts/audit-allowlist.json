@@ -13,40 +13,12 @@
     "",
     "NEVER allowlist something that is both reachable and fixable — fix it.",
     "",
-    "`paths` (optional) narrows an entry to specific node_modules locations.",
+    "`paths` (optional) narrows an entry to dependency chains, matched as prefixes of pnpm audit paths (e.g. \"apps__api>firebase-admin>\").",
     "Use it whenever only a nested copy is affected, so the gate still fails if",
     "our own direct dependency regresses.",
     "",
     "`tracked` marks an entry we intend to remove; the gate prints these on",
     "every run so they cannot quietly become permanent."
   ],
-  "allow": [
-    {
-      "package": "prisma",
-      "category": "unreachable",
-      "reason": "unreachable: Prisma CLI tree, not executed in the deployed API. Hoisted to the root only as the optional peer of @prisma/client; the production image runs node apps/api/dist/src/main.js, which loads @prisma/client + @prisma/adapter-pg and never invokes the CLI (prisma generate runs in the Dockerfile builder stage only). Advisory comes from @prisma/config > effect; remove once Prisma ships with effect >3.22.0.",
-      "paths": [
-        "node_modules/prisma"
-      ],
-      "tracked": true
-    },
-    {
-      "package": "@prisma/config",
-      "category": "unreachable",
-      "reason": "unreachable: Prisma CLI tree, not executed in the deployed API. Hoisted to the root only as the optional peer of @prisma/client; the production image runs node apps/api/dist/src/main.js, which loads @prisma/client + @prisma/adapter-pg and never invokes the CLI (prisma generate runs in the Dockerfile builder stage only). Reached via prisma > @prisma/config.",
-      "paths": [
-        "node_modules/@prisma/config"
-      ],
-      "tracked": true
-    },
-    {
-      "package": "effect",
-      "category": "unreachable",
-      "reason": "unreachable: Prisma CLI tree, not executed in the deployed API. Hoisted to the root only as the optional peer of @prisma/client; the production image runs node apps/api/dist/src/main.js, which loads @prisma/client + @prisma/adapter-pg and never invokes the CLI (prisma generate runs in the Dockerfile builder stage only). Reached via prisma > @prisma/config > effect (ReDoS in Schema.TemplateLiteral; only our own prisma.config.ts is ever parsed).",
-      "paths": [
-        "node_modules/effect"
-      ],
-      "tracked": true
-    }
-  ]
+  "allow": []
 }

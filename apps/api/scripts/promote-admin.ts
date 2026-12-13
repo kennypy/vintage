@@ -3,7 +3,7 @@
  * Promote an existing user to ADMIN.
  *
  * Usage:
- *   npm run admin:promote -- <email>
+ *   pnpm run admin:promote <email>
  *
  * This is the ONLY supported path to create a production admin. The
  * `prisma/seed.ts` script refuses to run with NODE_ENV=production, so
@@ -32,7 +32,7 @@ loadEnv({ path: path.join(__dirname, '../.env') });
 async function main() {
   const email = process.argv[2]?.trim().toLowerCase();
   if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    console.error('Usage: npm run admin:promote -- <email>');
+    console.error('Usage: pnpm run admin:promote <email>');
     process.exit(2);
   }
 

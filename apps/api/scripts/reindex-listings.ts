@@ -3,7 +3,7 @@
  * Full rebuild of the Meilisearch "listings" index from the database.
  *
  * Usage:
- *   npm run search:reindex
+ *   pnpm run search:reindex
  *
  * Use cases:
  *   - Initial launch — seed the index from an existing DB

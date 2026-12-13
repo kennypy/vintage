@@ -79,3 +79,7 @@ GoogleService-Info.plist
 .commandcode/
 .expo/
 skills-lock.json
+
+# pnpm workspace — an npm/yarn lockfile here means someone ran the wrong tool
+package-lock.json
+yarn.lock

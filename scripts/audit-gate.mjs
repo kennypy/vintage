@@ -3,7 +3,7 @@
 // `npm audit --audit-level=high` that CI used to run.
 //
 //   node scripts/audit-gate.mjs          # the gate (CI + ci-parity)
-//   npm run audit:gate
+//   pnpm run audit:gate
 //
 // WHY THIS EXISTS
 //
@@ -21,10 +21,11 @@
 // one of exactly two categories. New advisories are never silent —
 // anything not on the list fails the build.
 //
-// The base scan is `npm audit --omit=dev` so pure devDependencies are
-// excluded up front; the allowlist then covers what --omit=dev still
-// reports (npm counts a workspace's production deps as production even
-// when the workspace itself is build tooling).
+// The base scan is `pnpm audit --prod`, which follows the real dependency
+// graph per workspace, so devDependencies (and everything only they pull
+// in) are excluded exactly. Each finding carries its full dependency chain
+// (e.g. `apps__api>firebase-admin>...>uuid`); allowlist `paths` entries are
+// prefixes of those chains.
 
 import { execSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
@@ -44,15 +45,15 @@ const BLOCKING = new Set(['high', 'critical']);
 const VALID_CATEGORIES = new Set(['unreachable', 'pin-locked']);
 
 function runAudit() {
-  // Shell form on purpose: Node >=20.12 refuses to spawn `npm.cmd` directly
+  // Shell form on purpose: Node >=20.12 refuses to spawn `pnpm.cmd` directly
   // on Windows (EINVAL, the CVE-2024-27980 hardening), and this script is
   // the gate for the Windows ci-parity runner too. No user input is
   // interpolated into the command string.
   //
-  // npm audit exits non-zero whenever it finds anything, which is the
+  // pnpm audit exits non-zero whenever it finds anything, which is the
   // normal case here — read stdout off the error and carry on.
   try {
-    return execSync('npm audit --json --omit=dev', {
+    return execSync('pnpm audit --json --prod', {
       cwd: ROOT,
       encoding: 'utf8',
       maxBuffer: 64 * 1024 * 1024,
@@ -85,8 +86,24 @@ for (const e of entries) {
 
 const byPackage = new Map(entries.map((e) => [e.package, e]));
 
+const SEVERITY_RANK = { info: 0, low: 1, moderate: 2, high: 3, critical: 4 };
+
+// Fold pnpm's per-advisory report into one record per package: the worst
+// severity across its advisories, and every dependency chain it sits on.
+function byPackageReport(report) {
+  const out = {};
+  for (const adv of Object.values(report.advisories ?? {})) {
+    const name = adv.module_name;
+    const rec = (out[name] ??= { severity: 'info', nodes: new Set() });
+    if (SEVERITY_RANK[adv.severity] > SEVERITY_RANK[rec.severity]) rec.severity = adv.severity;
+    for (const f of adv.findings ?? []) for (const chain of f.paths ?? []) rec.nodes.add(chain);
+  }
+  for (const rec of Object.values(out)) rec.nodes = [...rec.nodes];
+  return out;
+}
+
 const report = JSON.parse(runAudit());
-const vulns = report.vulnerabilities ?? {};
+const vulns = byPackageReport(report);
 
 const blocking = [];
 const excused = [];
@@ -105,7 +122,7 @@ for (const [name, v] of Object.entries(vulns)) {
   // location of the same package is vulnerable, it still blocks.
   if (entry.paths) {
     const nodes = v.nodes ?? [];
-    const outside = nodes.filter((n) => !entry.paths.includes(n));
+    const outside = nodes.filter((n) => !entry.paths.some((p) => n.startsWith(p)));
     if (outside.length > 0) {
       blocking.push({
         name,
@@ -121,7 +138,7 @@ for (const [name, v] of Object.entries(vulns)) {
 }
 
 const meta = report.metadata?.vulnerabilities ?? {};
-console.log(`${C.bold}Reachability-based audit gate${C.reset} ${C.dim}(base: npm audit --omit=dev)${C.reset}`);
+console.log(`${C.bold}Reachability-based audit gate${C.reset} ${C.dim}(base: pnpm audit --prod)${C.reset}`);
 console.log(
   `${C.dim}raw totals — critical ${meta.critical ?? 0}, high ${meta.high ?? 0}, ` +
   `moderate ${meta.moderate ?? 0}, low ${meta.low ?? 0}${C.reset}\n`,

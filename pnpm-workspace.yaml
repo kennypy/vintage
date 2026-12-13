@@ -1,0 +1,62 @@
+packages:
+  - apps/*
+  - packages/*
+
+# ── Install-script allowlist ────────────────────────────────────────────
+# pnpm runs NO dependency lifecycle scripts (preinstall/install/postinstall)
+# unless the package is listed `true` here. A newly added dependency that
+# wants a build script fails `pnpm install` until someone decides. Approve
+# with `pnpm approve-builds <pkg>` (or `!<pkg>` to deny); never `--all`.
+allowBuilds:
+  # Native / engine downloads the app genuinely needs.
+  "@parcel/watcher": true # file watcher used by the web toolchain
+  "@prisma/engines": true # Prisma query/schema engines
+  bcrypt: true # native password hashing (apps/api)
+  prisma: true # Prisma CLI engine setup
+  # Denied: telemetry, donation banners, or no-op version checks.
+  "@firebase/util": false
+  "@scarf/scarf": false
+  core-js: false
+  protobufjs: false
+
+# Packages that ship agent "skills" must be approved explicitly.
+permissions:
+  dotenv:
+    skills: false
+
+# ── Overrides ───────────────────────────────────────────────────────────
+# Unlike npm's `overrides`, these are re-applied on every `pnpm install`,
+# even with an existing lockfile, so changing one here is enough. No lockfile
+# surgery. Syntax: "pkg" (everywhere) or "parent>pkg" (only under parent).
+# Each entry is a security floor or a version-coherence pin; remove it once
+# every dependent has moved past it on its own.
+overrides:
+  # Version coherence with React 19.3 / Expo SDK 58.
+  "react-test-renderer": "19.3.0"
+  "expo-file-system": "~58.0.18"
+  # Security floors.
+  "@hono/node-server": "^1.19.13"
+  "http-proxy-agent": "^7.0.2"
+  "https-proxy-agent": "^7.0.5"
+  "@grpc/grpc-js": "1.14.5"
+  "form-data": "^4.0.6"
+  "multer": "^2.2.0"
+  "nodemailer": "^10.1.4"
+  "undici": "^6.29.1"
+  "ws": "^8.23.0"
+  # Metro / React Native dev tooling is on ws 7; keep it on the patched 7.x.
+  "metro>ws": "^7.5.11"
+  "react-devtools-core>ws": "^7.5.11"
+  "react-native>ws": "^7.5.11"
+  "@react-native/dev-middleware>ws": "^7.5.11"
+  "dompurify": "^3.5.1"
+  "postcss": "^8.5.23"
+  "nanoid": "^3.3.18"
+  # @nestjs/swagger pins js-yaml 4.1.1 exactly; 4.3.3 fixes the merge-key DoS.
+  "@nestjs/swagger>js-yaml": "^4.3.3"
+  # babel-jest 30 (via jest-expo) accepts Babel 8, which babel-preset-expo rejects.
+  "jest-expo>@babel/core": "^7.29.19"
+  # @prisma/config pins effect 3.20.0 exactly (ReDoS in Schema.TemplateLiteral,
+  # fixed in 3.20.1+). The Prisma CLI is a runtime dep (migrations run in the
+  # production image), so this must be patched, not allowlisted.
+  "@prisma/config>effect": "^3.22.6"

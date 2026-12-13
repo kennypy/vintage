@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 // One-command local dev setup. Idempotent — safe to re-run.
 //
-//   npm run setup             # full setup
-//   npm run setup -- --fresh  # nuke node_modules + reinstall before everything else
-//   npm run setup -- --reset  # drop the database before migrating + seeding
+//   pnpm run setup             # full setup
+//   pnpm run setup -- --fresh  # nuke node_modules + reinstall before everything else
+//   pnpm run setup -- --reset  # drop the database before migrating + seeding
 //
-// After this finishes successfully, run `npm run dev` to start API + web + mobile.
+// After this finishes successfully, run `pnpm run dev` to start API + web + mobile.
 
 import { execSync, spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync, copyFileSync, rmSync, mkdirSync } from 'node:fs';
@@ -54,8 +54,15 @@ function checkPrereqs() {
   step(1, 8, 'Checking prerequisites');
 
   const nodeMajor = parseInt(process.versions.node.split('.')[0], 10);
-  if (nodeMajor < 20) fail(`Node.js >= 20 required (you have ${process.version}). Install from https://nodejs.org`);
+  if (nodeMajor < 22) fail(`Node.js >= 22.13 required (you have ${process.version}). Install from https://nodejs.org`);
   ok(`Node.js ${process.version}`);
+
+  // The repo is a pnpm workspace (see pnpm-workspace.yaml). npm cannot
+  // install it: there is no package-lock.json and workspace deps use the
+  // `workspace:*` protocol.
+  const pnpm = runQuiet('pnpm --version');
+  if (pnpm.status !== 0) fail('pnpm not found. Run `corepack enable` (ships with Node) or `npm install -g pnpm@12.29.0`.');
+  ok(`pnpm ${pnpm.stdout.trim()}`);
 
   const docker = runQuiet('docker --version');
   if (docker.status !== 0) fail('Docker not found. Install Docker Desktop and start it.');
@@ -197,15 +204,15 @@ async function startDocker() {
 // 4. Install dependencies
 // ---------------------------------------------------------------------------
 function installDeps() {
-  step(4, 8, 'Installing npm dependencies');
+  step(4, 8, 'Installing dependencies (pnpm)');
   const nodeModulesExists = existsSync(join(ROOT, 'node_modules'));
   if (FRESH && nodeModulesExists) {
     log('  --fresh: removing node_modules...');
     rmSync(join(ROOT, 'node_modules'), { recursive: true, force: true });
   }
   if (!nodeModulesExists || FRESH) {
-    run('npm ci');
-    ok('npm ci complete');
+    run('pnpm install --frozen-lockfile');
+    ok('pnpm install complete');
   } else {
     ok('node_modules already present (use --fresh to reinstall)');
   }
@@ -216,7 +223,7 @@ function installDeps() {
 // ---------------------------------------------------------------------------
 function buildShared() {
   step(5, 8, 'Building @vintage/shared');
-  run('npx turbo build --filter=@vintage/shared');
+  run('pnpm turbo build --filter=@vintage/shared');
   ok('shared package built');
 }
 
@@ -225,7 +232,7 @@ function buildShared() {
 // ---------------------------------------------------------------------------
 function prismaGenerate() {
   step(6, 8, 'Generating Prisma client');
-  run('npx prisma generate', { cwd: join(ROOT, 'apps/api') });
+  run('pnpm exec prisma generate', { cwd: join(ROOT, 'apps/api') });
   ok('Prisma client generated');
 }
 
@@ -240,9 +247,9 @@ function migrate() {
     // seed configured in prisma.config.ts (migrations.seed) automatically.
     // The seed() step below is idempotent — it checks for an existing user and
     // skips — so a freshly reset DB ends up seeded exactly once either way.
-    run('npx prisma migrate reset --force', { cwd: join(ROOT, 'apps/api') });
+    run('pnpm exec prisma migrate reset --force', { cwd: join(ROOT, 'apps/api') });
   } else {
-    run('npx prisma migrate deploy', { cwd: join(ROOT, 'apps/api') });
+    run('pnpm exec prisma migrate deploy', { cwd: join(ROOT, 'apps/api') });
   }
   ok('Migrations applied');
 }
@@ -266,7 +273,7 @@ function seed() {
     );
     return;
   }
-  run('npx ts-node prisma/seed.ts', { cwd: join(ROOT, 'apps/api') });
+  run('pnpm exec ts-node prisma/seed.ts', { cwd: join(ROOT, 'apps/api') });
   ok('Database seeded');
 }
 
@@ -280,11 +287,11 @@ function summary() {
   log(`${C.green}${C.bold}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${C.reset}\n`);
 
   log(`${C.bold}Next:${C.reset}\n`);
-  log(`  ${C.cyan}npm run dev${C.reset}              start API + web + mobile (turbo)`);
-  log(`  ${C.cyan}npm run dev:backend${C.reset}      start API + web only (no mobile)`);
-  log(`  ${C.cyan}npm run dev:mobile${C.reset}       start mobile only\n`);
+  log(`  ${C.cyan}pnpm run dev${C.reset}              start API + web + mobile (turbo)`);
+  log(`  ${C.cyan}pnpm run dev:backend${C.reset}      start API + web only (no mobile)`);
+  log(`  ${C.cyan}pnpm run dev:mobile${C.reset}       start mobile only\n`);
 
-  log(`${C.bold}URLs (after npm run dev):${C.reset}\n`);
+  log(`${C.bold}URLs (after pnpm run dev):${C.reset}\n`);
   log(`  API health     ${C.dim}http://localhost:3001/api/v1/health${C.reset}`);
   log(`  API docs       ${C.dim}http://localhost:3001/docs${C.reset}`);
   log(`  Web app        ${C.dim}http://localhost:3000${C.reset}`);
@@ -298,8 +305,8 @@ function summary() {
   log(`  ${C.dim}admin    ${C.reset}admin@vintage.com.br\n`);
 
   log(`${C.bold}Common follow-ups:${C.reset}\n`);
-  log(`  ${C.cyan}npm run setup -- --reset${C.reset}   wipe DB and reseed`);
-  log(`  ${C.cyan}npm run setup -- --fresh${C.reset}   reinstall node_modules + everything else`);
+  log(`  ${C.cyan}pnpm run setup -- --reset${C.reset}   wipe DB and reseed`);
+  log(`  ${C.cyan}pnpm run setup -- --fresh${C.reset}   reinstall node_modules + everything else`);
   log(`  ${C.cyan}docker compose down${C.reset}        stop docker services`);
   log(`  ${C.cyan}docker compose logs -f${C.reset}     tail docker logs\n`);
 }
