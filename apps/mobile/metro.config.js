@@ -45,7 +45,7 @@ const reactNativeDir = resolvePackageDir('react-native');
 // from their own location and find root/node_modules/react-native@0.76.6 or
 // root/node_modules/react@18.3.1 for subpath imports, bypassing nodeModulesPaths.
 config.resolver.resolveRequest = (context, moduleName, platform) => {
-  // Exact 'react' import → react@19.1.0/index.js
+  // Exact 'react' import → react@19.3.0/index.js
   if (moduleName === 'react') {
     const pkg = require(path.join(reactDir, 'package.json'));
     return {
@@ -53,7 +53,7 @@ config.resolver.resolveRequest = (context, moduleName, platform) => {
       type: 'sourceFile',
     };
   }
-  // 'react/*' subpath imports (e.g. react/jsx-runtime) → anchor to react@19.1.0
+  // 'react/*' subpath imports (e.g. react/jsx-runtime) → anchor to react@19.3.0
   if (moduleName.startsWith('react/')) {
     return context.resolveRequest(
       { ...context, originModulePath: path.join(reactDir, 'index.js') },
@@ -61,7 +61,7 @@ config.resolver.resolveRequest = (context, moduleName, platform) => {
       platform,
     );
   }
-  // Exact 'react-native' import → react-native@0.81.5/index.js
+  // Exact 'react-native' import → react-native@0.88.2/index.js
   if (moduleName === 'react-native') {
     const pkg = require(path.join(reactNativeDir, 'package.json'));
     return {
@@ -70,7 +70,7 @@ config.resolver.resolveRequest = (context, moduleName, platform) => {
     };
   }
   // 'react-native/*' subpath imports (e.g. react-native/Libraries/WebSocket/WebSocket)
-  // → anchor to react-native@0.81.5 so packages hoisted to workspace root
+  // → anchor to react-native@0.88.2 so packages hoisted to workspace root
   //   don't accidentally load files from the stale 0.76.6 copy.
   if (moduleName.startsWith('react-native/')) {
     return context.resolveRequest(

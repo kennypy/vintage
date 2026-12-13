@@ -78,7 +78,7 @@ export default function SellPage() {
     );
 
     try {
-      // Auth gating happens at the route level (middleware.ts) and the API
+      // Auth gating happens at the route level (proxy.ts) and the API
       // (HttpOnly session cookie). The legacy localStorage('vintage_token')
       // marker only ever stored a sentinel '1', never the actual token —
       // checking it here was a UX guard that duplicated the API's 401 path
@@ -155,7 +155,7 @@ export default function SellPage() {
     e.preventDefault();
     setError('');
 
-    // The route is gated by middleware.ts; if the session cookie went stale
+    // The route is gated by proxy.ts; if the session cookie went stale
     // mid-flow, the API mutation below will 401 and apiPost's interceptor
     // routes to /auth/login.
     const validationErrors = validateSellListingForm({

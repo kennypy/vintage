@@ -66,7 +66,7 @@ test.describe('protected route auth gate', () => {
 });
 
 test.describe('public marketing pages stay public', () => {
-  // The middleware (apps/web/src/middleware.ts) allowlists every marketing
+  // The middleware (apps/web/src/proxy.ts) allowlists every marketing
   // / legal / help path. Hitting one unauthenticated must NOT redirect to
   // /auth/login. We use /sobre because it's a server-rendered page with
   // zero API dependency — the listings index does client-side fetching

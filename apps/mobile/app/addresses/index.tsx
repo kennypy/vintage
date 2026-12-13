@@ -214,7 +214,7 @@ export default function AddressesScreen() {
                 <Ionicons name="add-circle-outline" size={20} color={colors.primary[500]} />
                 <Text style={styles.addButtonText}>Adicionar endereço</Text>
               </TouchableOpacity>
-            ) : null
+            ) : undefined
           }
           removeClippedSubviews={true}
           maxToRenderPerBatch={10}

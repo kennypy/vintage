@@ -25,6 +25,15 @@ jest.mock('../../services/users', () => ({
   getProfile: jest.fn(),
 }));
 
+// expo-notifications (SDK 58) attaches native listeners on import; the auth
+// flow under test only needs these calls to resolve.
+jest.mock('../../services/pushNotifications', () => ({
+  registerForPushNotifications: jest.fn().mockResolvedValue(null),
+  unregisterPushToken: jest.fn().mockResolvedValue(undefined),
+  unregisterCurrentDevicePushToken: jest.fn().mockResolvedValue(undefined),
+  configureForegroundNotifications: jest.fn(),
+}));
+
 const mockGetToken = getToken as jest.MockedFunction<typeof getToken>;
 const mockClearTokens = clearTokens as jest.MockedFunction<typeof clearTokens>;
 const mockLogin = loginService as jest.MockedFunction<typeof loginService>;
@@ -42,12 +51,10 @@ beforeEach(() => {
 });
 
 describe('useAuth', () => {
-  it('throws when used outside AuthProvider', () => {
+  it('throws when used outside AuthProvider', async () => {
     // Suppress console.error for expected error
     const spy = jest.spyOn(console, 'error').mockImplementation(() => {});
-    expect(() => {
-      renderHook(() => useAuth());
-    }).toThrow('useAuth must be used within an AuthProvider');
+    await expect(renderHook(() => useAuth())).rejects.toThrow('useAuth must be used within an AuthProvider');
     spy.mockRestore();
   });
 });
@@ -58,7 +65,7 @@ describe('AuthProvider bootstrap', () => {
     mockGetToken.mockResolvedValue('valid-token');
     mockGetProfile.mockResolvedValue(profile as never);
 
-    const { result } = renderHook(() => useAuth(), { wrapper });
+    const { result } = await renderHook(() => useAuth(), { wrapper });
 
     await waitFor(() => {
       expect(result.current.isLoading).toBe(false);
@@ -71,7 +78,7 @@ describe('AuthProvider bootstrap', () => {
   it('sets isLoading=false with user=null when no token', async () => {
     mockGetToken.mockResolvedValue(null);
 
-    const { result } = renderHook(() => useAuth(), { wrapper });
+    const { result } = await renderHook(() => useAuth(), { wrapper });
 
     await waitFor(() => {
       expect(result.current.isLoading).toBe(false);
@@ -85,7 +92,7 @@ describe('AuthProvider bootstrap', () => {
     mockGetToken.mockResolvedValue('expired-token');
     mockGetProfile.mockRejectedValue(new Error('401'));
 
-    const { result } = renderHook(() => useAuth(), { wrapper });
+    const { result } = await renderHook(() => useAuth(), { wrapper });
 
     await waitFor(() => {
       expect(result.current.isLoading).toBe(false);
@@ -105,7 +112,7 @@ describe('signIn', () => {
     };
     mockLogin.mockResolvedValue(loginResponse);
 
-    const { result } = renderHook(() => useAuth(), { wrapper });
+    const { result } = await renderHook(() => useAuth(), { wrapper });
 
     await waitFor(() => {
       expect(result.current.isLoading).toBe(false);
@@ -130,7 +137,7 @@ describe('signUp', () => {
     };
     mockRegister.mockResolvedValue(registerResponse);
 
-    const { result } = renderHook(() => useAuth(), { wrapper });
+    const { result } = await renderHook(() => useAuth(), { wrapper });
 
     await waitFor(() => {
       expect(result.current.isLoading).toBe(false);
@@ -161,7 +168,7 @@ describe('signOut', () => {
     mockLogin.mockResolvedValue(loginResponse);
     mockLogout.mockResolvedValue();
 
-    const { result } = renderHook(() => useAuth(), { wrapper });
+    const { result } = await renderHook(() => useAuth(), { wrapper });
 
     await waitFor(() => {
       expect(result.current.isLoading).toBe(false);
@@ -199,7 +206,7 @@ describe('refreshUser', () => {
     };
     mockLogin.mockResolvedValue(loginResponse);
 
-    const { result } = renderHook(() => useAuth(), { wrapper });
+    const { result } = await renderHook(() => useAuth(), { wrapper });
 
     await waitFor(() => {
       expect(result.current.isLoading).toBe(false);

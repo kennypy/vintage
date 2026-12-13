@@ -29,7 +29,7 @@ function AppShell() {
   const { isAuthenticated, isLoading, refreshUser } = useAuth();
   const router = useRouter();
   const segments = useSegments();
-  const appState = useRef<AppStateStatus>(AppState.currentState);
+  const appState = useRef<AppStateStatus>((AppState.currentState as AppStateStatus | null | undefined) ?? 'active');
 
   // When the app returns to the foreground, revalidate auth state so a token
   // that expired while backgrounded forces the user back to login instead of
@@ -74,8 +74,9 @@ function AppShell() {
   useEffect(() => {
     if (Platform.OS !== 'android') return;
     if (fullScreen) {
+      // SDK 58 removed setBehaviorAsync: under mandatory edge-to-edge a hidden
+      // bar always reappears transiently on swipe (the old 'inset-swipe').
       NavigationBar.setVisibilityAsync('hidden').catch(() => {});
-      NavigationBar.setBehaviorAsync('inset-swipe').catch(() => {});
     } else {
       NavigationBar.setVisibilityAsync('visible').catch(() => {});
     }
