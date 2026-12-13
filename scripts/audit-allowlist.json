@@ -22,12 +22,6 @@
   ],
   "allow": [
     {
-      "package": "tar",
-      "category": "unreachable",
-      "reason": "unreachable: dev/build tooling, not in deployed API/web (expo > @expo/cli). In-range fix pending in the deps-hardening unit.",
-      "tracked": true
-    },
-    {
       "package": "brace-expansion",
       "category": "unreachable",
       "reason": "unreachable: dev/build tooling, not in deployed API/web (glob/minimatch inside eslint, jest, metro, rimraf). In-range fix pending in the deps-hardening unit.",
@@ -37,13 +31,6 @@
       "package": "js-yaml",
       "category": "unreachable",
       "reason": "unreachable: dev/build tooling, not in deployed API/web. The prod path is @nestjs/swagger, but main.ts only mounts SwaggerModule when NODE_ENV !== 'production'. Deliberately NOT bumped: the fix version 5.2.1 is itself high-severity (GHSA-pm4m-ph32-ghv5).",
-      "tracked": true
-    },
-    {
-      "package": "postcss",
-      "category": "pin-locked",
-      "reason": "fix breaks a deliberate pin: clearing GHSA-r28c-9q8g-f849 needs postcss >8.5.17, but next hard-pins an exact 8.4.31, so the highest we can hold via the overrides is 8.5.16 — still inside the advisory range. Build-time only (CSS processing over first-party stylesheets). WEAKEST justification in this file: revisit the moment next unpins 8.4.31.",
-      "pin": "next 15.5.x (next hard-pins postcss 8.4.31)",
       "tracked": true
     },
     {
@@ -70,45 +57,6 @@
       "reason": "unreachable: Prisma CLI tree, not executed in the deployed API. Hoisted to the root only as the optional peer of @prisma/client; the production image runs node apps/api/dist/src/main.js, which loads @prisma/client + @prisma/adapter-pg and never invokes the CLI (prisma generate runs in the Dockerfile builder stage only). Reached via prisma > @prisma/config > effect (ReDoS in Schema.TemplateLiteral; only our own prisma.config.ts is ever parsed).",
       "paths": [
         "node_modules/effect"
-      ],
-      "tracked": true
-    },
-    {
-      "package": "image-size",
-      "category": "unreachable",
-      "reason": "unreachable: mobile build tooling, not in deployed API/web. Reached only via metro (React Native bundler), which sizes first-party assets at bundle time. Fix needs image-size 2.x, outside metro 0.82 range.",
-      "paths": [
-        "node_modules/image-size"
-      ],
-      "tracked": true
-    },
-    {
-      "package": "expo-router",
-      "category": "pin-locked",
-      "pin": "Expo SDK 54 (apps/mobile: expo ~54.0.0, react-native 0.81.x)",
-      "reason": "fix breaks a deliberate pin: npm proposes expo-router 58.x, which is Expo SDK 58. The advisory is inherited from query-string > decode-uri-component (DoS on malformed percent-encoding in deep links, client-device only). Revisit at the next Expo SDK upgrade.",
-      "paths": [
-        "node_modules/expo-router"
-      ],
-      "tracked": true
-    },
-    {
-      "package": "query-string",
-      "category": "pin-locked",
-      "pin": "Expo SDK 54 (apps/mobile: expo ~54.0.0, react-native 0.81.x)",
-      "reason": "fix breaks a deliberate pin: reached only via expo-router 6.x (Expo SDK 54); see expo-router entry.",
-      "paths": [
-        "node_modules/query-string"
-      ],
-      "tracked": true
-    },
-    {
-      "package": "decode-uri-component",
-      "category": "pin-locked",
-      "pin": "Expo SDK 54 (apps/mobile: expo ~54.0.0, react-native 0.81.x)",
-      "reason": "fix breaks a deliberate pin: reached only via expo-router 6.x > query-string (Expo SDK 54); see expo-router entry.",
-      "paths": [
-        "node_modules/decode-uri-component"
       ],
       "tracked": true
     }

@@ -130,7 +130,7 @@ describe('SellPage', () => {
   });
 
   it('surfaces field-level validation errors when submitting an empty form', async () => {
-    // Auth gating moved to middleware.ts (server-side cookie check) plus the
+    // Auth gating moved to proxy.ts (server-side cookie check) plus the
     // API's 401 → clearAuthToken → /auth/login redirect path. The local
     // localStorage('vintage_token') sentinel was a UX-only marker that
     // misled users when the cookie was fine but the sentinel had drifted;

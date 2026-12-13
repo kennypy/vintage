@@ -11,7 +11,7 @@
 // advisories, none of which we can act on right now: they are either
 // dev/build tooling that never executes in the deployed API or web
 // runtime, or their published fix breaks a version pin recorded in
-// CLAUDE.md (Expo SDK 54, next 15.5.x). A gate that is permanently red
+// CLAUDE.md (e.g. Expo SDK, next major). A gate that is permanently red
 // tells you nothing — it trains people to skip it, and a genuinely new
 // advisory lands invisibly among the noise.
 //
