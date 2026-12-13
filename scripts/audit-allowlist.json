@@ -22,18 +22,6 @@
   ],
   "allow": [
     {
-      "package": "brace-expansion",
-      "category": "unreachable",
-      "reason": "unreachable: dev/build tooling, not in deployed API/web (glob/minimatch inside eslint, jest, metro, rimraf). In-range fix pending in the deps-hardening unit.",
-      "tracked": true
-    },
-    {
-      "package": "js-yaml",
-      "category": "unreachable",
-      "reason": "unreachable: dev/build tooling, not in deployed API/web. The prod path is @nestjs/swagger, but main.ts only mounts SwaggerModule when NODE_ENV !== 'production'. Deliberately NOT bumped: the fix version 5.2.1 is itself high-severity (GHSA-pm4m-ph32-ghv5).",
-      "tracked": true
-    },
-    {
       "package": "prisma",
       "category": "unreachable",
       "reason": "unreachable: Prisma CLI tree, not executed in the deployed API. Hoisted to the root only as the optional peer of @prisma/client; the production image runs node apps/api/dist/src/main.js, which loads @prisma/client + @prisma/adapter-pg and never invokes the CLI (prisma generate runs in the Dockerfile builder stage only). Advisory comes from @prisma/config > effect; remove once Prisma ships with effect >3.22.0.",
