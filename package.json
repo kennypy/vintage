@@ -46,7 +46,9 @@
     "@react-native/dev-middleware": { "ws": "^7.5.11" },
     "dompurify": "^3.5.1",
     "postcss": "^8.5.23",
-    "nanoid": "^3.3.18"
+    "nanoid": "^3.3.18",
+    "@nestjs/swagger": { "js-yaml": "^4.3.3" },
+    "jest-expo": { "@babel/core": "^7.29.19" }
   },
   "engines": {
     "node": ">=22.13.0"
